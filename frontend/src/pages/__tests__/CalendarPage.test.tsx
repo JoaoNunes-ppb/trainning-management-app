@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import CalendarPage from "../CalendarPage";
@@ -16,7 +17,17 @@ vi.mock("@/hooks/useWorkouts", () => ({
 }));
 
 vi.mock("@/hooks/useAthletes", () => ({
-  useAthletes: () => ({ data: [] }),
+  useAthletes: () => ({
+    data: [
+      {
+        id: "athlete-42",
+        name: "Alex Athlete",
+        coachId: "coach-1",
+        coachName: "Coach One",
+        email: "alex@example.com",
+      },
+    ],
+  }),
 }));
 
 vi.mock("@/components/workout/WorkoutForm", () => ({
@@ -95,6 +106,24 @@ describe("CalendarPage URL state", () => {
 
     expect(currentParams().get("view")).toBe("all");
     expect(currentParams().get("athlete")).toBe("athlete-42");
+  });
+
+  it("sets the selected athlete and preserves unrelated search parameters", async () => {
+    const user = userEvent.setup();
+    renderCalendar(
+      "?date=2026-12-16&scale=week&view=byAthlete&source=dashboard",
+    );
+
+    await user.click(screen.getByRole("combobox"));
+    await user.click(
+      await screen.findByRole("option", {
+        name: "Alex Athlete (Coach One)",
+      }),
+    );
+
+    expect(currentParams().get("view")).toBe("byAthlete");
+    expect(currentParams().get("athlete")).toBe("athlete-42");
+    expect(currentParams().get("source")).toBe("dashboard");
   });
 
   it("does not change URL state when opening the create workout dialog", () => {
