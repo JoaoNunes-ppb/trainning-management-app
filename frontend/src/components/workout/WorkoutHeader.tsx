@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { format, parseISO } from "date-fns";
 import { pt } from "date-fns/locale";
 import { ArrowLeft, Pencil, Trash2, Loader2, Copy } from "lucide-react";
@@ -45,8 +45,33 @@ function formatTime(time: string | null) {
   return time.slice(0, 5);
 }
 
+function getSafeReturnTo(state: unknown) {
+  if (!state || typeof state !== "object" || !("returnTo" in state)) {
+    return "/";
+  }
+
+  const returnTo = state.returnTo;
+  if (
+    typeof returnTo !== "string" ||
+    !returnTo.startsWith("/") ||
+    returnTo.startsWith("//")
+  ) {
+    return "/";
+  }
+
+  try {
+    const url = new URL(returnTo, window.location.origin);
+    if (url.origin !== window.location.origin) return "/";
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return "/";
+  }
+}
+
 export function WorkoutHeader({ workout }: { workout: WorkoutDetail }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = getSafeReturnTo(location.state);
   const updateMutation = useUpdateWorkout();
   const deleteMutation = useDeleteWorkout();
   const statusMutation = useUpdateWorkoutStatus();
@@ -89,7 +114,7 @@ export function WorkoutHeader({ workout }: { workout: WorkoutDetail }) {
 
   const handleDelete = () => {
     deleteMutation.mutate(workout.id, {
-      onSuccess: () => navigate("/"),
+      onSuccess: () => navigate(returnTo),
     });
   };
 
@@ -104,7 +129,7 @@ export function WorkoutHeader({ workout }: { workout: WorkoutDetail }) {
     <>
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => navigate("/")}>
+          <Button variant="ghost" size="sm" onClick={() => navigate(returnTo)}>
             <ArrowLeft className="size-4" data-icon="inline-start" />
             Voltar ao Calendário
           </Button>
