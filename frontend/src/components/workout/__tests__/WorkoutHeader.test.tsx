@@ -112,4 +112,16 @@ describe("WorkoutHeader return navigation", () => {
 
     expect(currentLocation()).toEqual({ pathname: "/", search: "" });
   });
+
+  it("falls back to the root after deletion with an absolute external return URL", () => {
+    deleteMutate.mockImplementation((_id, { onSuccess }) => onSuccess());
+    renderHeader("https://evil.example");
+
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar" }),
+    );
+
+    expect(currentLocation()).toEqual({ pathname: "/", search: "" });
+  });
 });
