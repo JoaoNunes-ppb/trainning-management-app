@@ -16,6 +16,7 @@ export interface Athlete {
 }
 
 export type Modality = "LIVRE" | "KINEO" | "VALD";
+export type DurationUnit = "SECONDS" | "MINUTES";
 export type KineoType = "ISOTONICO" | "ISOMETRICO" | "ISOCINETICO" | "ELASTICO" | "VISCOSO" | "VLC";
 
 export interface Exercise {
@@ -27,6 +28,7 @@ export interface Exercise {
   hasWeight: boolean;
   hasDistance: boolean;
   hasTime: boolean;
+  durationUnit: DurationUnit;
   modality: Modality;
   kineoType: KineoType | null;
 }

@@ -276,7 +276,8 @@ List all exercise templates.
     "hasReps": true,
     "hasWeight": true,
     "hasDistance": false,
-    "hasTime": false
+    "hasTime": false,
+    "durationUnit": "SECONDS"
   }
 ]
 ```
@@ -295,7 +296,8 @@ Create a new exercise template.
   "hasReps": true,
   "hasWeight": true,
   "hasDistance": false,
-  "hasTime": false
+  "hasTime": false,
+  "durationUnit": "SECONDS"
 }
 ```
 
@@ -305,6 +307,8 @@ Create a new exercise template.
 - `name`: required, non-blank, max 255 chars, unique
 - `description`: optional
 - `hasSets`, `hasReps`, `hasWeight`, `hasDistance`, `hasTime`: optional, default to `false`
+- `durationUnit`: `SECONDS` or `MINUTES`, defaults to `SECONDS`; controls presentation.
+- Workout `timeExpected` and result `time` values remain integer seconds regardless of the unit.
 - At least one parameter flag must be `true`.
 
 ### GET /api/exercises/{id}
@@ -683,7 +687,7 @@ changing data and returns:
 
 ```json
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "exportedAt": "2026-09-01T08:00:00Z",
   "files": {
     "coaches.csv": 4,

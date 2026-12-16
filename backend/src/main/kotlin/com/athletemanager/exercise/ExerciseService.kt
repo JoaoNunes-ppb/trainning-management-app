@@ -36,6 +36,7 @@ class ExerciseService(
             hasWeight = request.hasWeight,
             hasDistance = request.hasDistance,
             hasTime = request.hasTime,
+            durationUnit = request.durationUnit,
             modality = request.modality,
             kineoType = request.kineoType
         )
@@ -54,6 +55,7 @@ class ExerciseService(
         exercise.hasWeight = request.hasWeight
         exercise.hasDistance = request.hasDistance
         exercise.hasTime = request.hasTime
+        exercise.durationUnit = request.durationUnit
         exercise.modality = request.modality
         exercise.kineoType = request.kineoType
         return exerciseRepository.save(exercise).toResponse()

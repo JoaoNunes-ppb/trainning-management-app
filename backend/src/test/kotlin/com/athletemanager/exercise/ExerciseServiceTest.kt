@@ -25,6 +25,25 @@ class ExerciseServiceTest {
     @InjectMockKs
     private lateinit var service: ExerciseService
 
+    @Test
+    fun `duration unit survives create update and read`() {
+        val id = UUID.randomUUID()
+        lateinit var stored: Exercise
+        every { exerciseRepository.save(any()) } answers {
+            val e = firstArg<Exercise>()
+            stored = Exercise(id = id, name = e.name, hasTime = e.hasTime, durationUnit = e.durationUnit)
+            stored
+        }
+        every { exerciseRepository.findById(id) } answers { Optional.of(stored) }
+
+        assertThat(service.create(CreateExerciseRequest(name = "Bike", hasTime = true,
+            durationUnit = DurationUnit.MINUTES)).durationUnit).isEqualTo(DurationUnit.MINUTES)
+        assertThat(service.findById(id).durationUnit).isEqualTo(DurationUnit.MINUTES)
+        assertThat(service.update(id, CreateExerciseRequest(name = "Bike", hasTime = true,
+            durationUnit = DurationUnit.SECONDS)).durationUnit).isEqualTo(DurationUnit.SECONDS)
+        assertThat(service.findById(id).durationUnit).isEqualTo(DurationUnit.SECONDS)
+    }
+
     private fun createExercise(
         id: UUID = UUID.randomUUID(),
         name: String = "Squat",
