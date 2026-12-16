@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { CheckCircle2, XCircle, Clock } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +28,7 @@ function formatTime(time: string | null) {
 
 export default function WorkoutCard({ workout }: WorkoutCardProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isDragging, setIsDragging] = useState(false);
 
   const handleDragStart = (e: React.DragEvent<HTMLDivElement>) => {
@@ -48,7 +49,11 @@ export default function WorkoutCard({ workout }: WorkoutCardProps) {
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       className={`cursor-pointer transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 ${statusStyles[workout.status] ?? ""} ${statusLeftBorder[workout.status] ?? ""} ${isDragging ? "opacity-40" : ""}`}
-      onClick={() => navigate(`/workouts/${workout.id}`)}
+      onClick={() =>
+        navigate(`/workouts/${workout.id}`, {
+          state: { returnTo: `${location.pathname}${location.search}` },
+        })
+      }
     >
       <CardContent className="space-y-1 p-2">
         <div className="flex items-start justify-between gap-1">

@@ -1,9 +1,16 @@
-import { useState, useCallback } from "react";
+import { useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import WeeklyCalendar from "@/components/calendar/WeeklyCalendar";
 import MonthlyCalendar from "@/components/calendar/MonthlyCalendar";
 import DailyCalendar from "@/components/calendar/DailyCalendar";
-import type { CalendarTimeScale, CalendarViewMode } from "@/types";
+import { formatDateParam } from "@/lib/dateUtils";
+import {
+  parseCalendarState,
+  serializeCalendarState,
+  type CalendarState,
+} from "@/lib/calendarState";
+import type { CalendarTimeScale } from "@/types";
 
 const timeScales: { value: CalendarTimeScale; label: string }[] = [
   { value: "day", label: "Dia" },
@@ -12,28 +19,49 @@ const timeScales: { value: CalendarTimeScale; label: string }[] = [
 ];
 
 export default function CalendarPage() {
-  const [timeScale, setTimeScale] = useState<CalendarTimeScale>("week");
-  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [searchParams, setSearchParams] = useSearchParams();
+  const calendarState = parseCalendarState(searchParams);
+  const selectedDate = new Date(`${calendarState.date}T00:00:00`);
 
-  const [viewMode, setViewMode] = useState<CalendarViewMode>("myAthletes");
-  const [selectedAthleteId, setSelectedAthleteId] = useState<
-    string | undefined
-  >();
+  const updateCalendarState = useCallback(
+    (updates: Partial<CalendarState>) => {
+      const nextSearchParams = new URLSearchParams(searchParams);
+      const nextCalendarParams = serializeCalendarState({
+        ...calendarState,
+        ...updates,
+      });
 
-  const handleViewModeChange = useCallback((mode: CalendarViewMode) => {
-    setViewMode(mode);
-  }, []);
+      for (const key of ["date", "scale", "view", "athlete"]) {
+        nextSearchParams.delete(key);
+      }
+      nextCalendarParams.forEach((value, key) =>
+        nextSearchParams.set(key, value),
+      );
 
-  const handleMonthDayClick = useCallback((date: Date) => {
-    setSelectedDate(date);
-    setTimeScale("day");
-  }, []);
+      setSearchParams(nextSearchParams);
+    },
+    [calendarState, searchParams, setSearchParams],
+  );
+
+  const handleMonthDayClick = useCallback(
+    (date: Date) => {
+      updateCalendarState({ date: formatDateParam(date), scale: "day" });
+    },
+    [updateCalendarState],
+  );
+
+  const handleDateChange = useCallback(
+    (date: Date) => updateCalendarState({ date: formatDateParam(date) }),
+    [updateCalendarState],
+  );
 
   const filterProps = {
-    viewMode,
-    onViewModeChange: handleViewModeChange,
-    selectedAthleteId,
-    onAthleteChange: setSelectedAthleteId,
+    viewMode: calendarState.view,
+    onViewModeChange: (view: CalendarState["view"]) =>
+      updateCalendarState({ view }),
+    selectedAthleteId: calendarState.athlete,
+    onAthleteChange: (athlete: string) =>
+      updateCalendarState({ athlete }),
   };
 
   return (
@@ -42,25 +70,36 @@ export default function CalendarPage() {
         {timeScales.map(({ value, label }) => (
           <Button
             key={value}
-            variant={timeScale === value ? "default" : "ghost"}
+            variant={calendarState.scale === value ? "default" : "ghost"}
             size="sm"
-            onClick={() => setTimeScale(value)}
+            onClick={() => updateCalendarState({ scale: value })}
           >
             {label}
           </Button>
         ))}
       </div>
 
-      {timeScale === "day" && (
+      {calendarState.scale === "day" && (
         <DailyCalendar
           date={selectedDate}
-          onDateChange={setSelectedDate}
+          onDateChange={handleDateChange}
           {...filterProps}
         />
       )}
-      {timeScale === "week" && <WeeklyCalendar {...filterProps} />}
-      {timeScale === "month" && (
-        <MonthlyCalendar onDayClick={handleMonthDayClick} {...filterProps} />
+      {calendarState.scale === "week" && (
+        <WeeklyCalendar
+          date={selectedDate}
+          onDateChange={handleDateChange}
+          {...filterProps}
+        />
+      )}
+      {calendarState.scale === "month" && (
+        <MonthlyCalendar
+          date={selectedDate}
+          onDateChange={handleDateChange}
+          onDayClick={handleMonthDayClick}
+          {...filterProps}
+        />
       )}
     </div>
   );

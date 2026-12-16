@@ -14,36 +14,28 @@ import { WeeklyCalendarSkeleton } from "./CalendarSkeleton";
 import type { CalendarViewMode } from "@/types";
 
 interface WeeklyCalendarProps {
-  viewMode?: CalendarViewMode;
-  onViewModeChange?: (mode: CalendarViewMode) => void;
-  selectedAthleteId?: string | undefined;
-  onAthleteChange?: (id: string) => void;
+  date: Date;
+  onDateChange: (date: Date) => void;
+  viewMode: CalendarViewMode;
+  onViewModeChange: (mode: CalendarViewMode) => void;
+  selectedAthleteId: string | undefined;
+  onAthleteChange: (id: string) => void;
 }
 
 export default function WeeklyCalendar({
-  viewMode: externalViewMode,
-  onViewModeChange: externalOnViewModeChange,
-  selectedAthleteId: externalAthleteId,
-  onAthleteChange: externalOnAthleteChange,
-}: WeeklyCalendarProps = {}) {
+  date,
+  onDateChange,
+  viewMode,
+  onViewModeChange,
+  selectedAthleteId,
+  onAthleteChange,
+}: WeeklyCalendarProps) {
   const { activeCoach } = useCoachContext();
-
-  const [currentWeekStart, setCurrentWeekStart] = useState(() =>
-    getWeekStart(new Date()),
-  );
-  const [internalViewMode, setInternalViewMode] = useState<CalendarViewMode>("myAthletes");
-  const [internalAthleteId, setInternalAthleteId] = useState<
-    string | undefined
-  >();
-
-  const viewMode = externalViewMode ?? internalViewMode;
-  const setViewMode = externalOnViewModeChange ?? setInternalViewMode;
-  const selectedAthleteId = externalAthleteId ?? internalAthleteId;
-  const setSelectedAthleteId = externalOnAthleteChange ?? setInternalAthleteId;
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [createDate, setCreateDate] = useState<string | null>(null);
 
+  const currentWeekStart = getWeekStart(date);
   const weekEnd = getWeekEnd(currentWeekStart);
 
   const filterCoachId = viewMode === "myAthletes" ? activeCoach?.id : undefined;
@@ -77,23 +69,23 @@ export default function WeeklyCalendar({
   }, [workouts, days]);
 
   const handlePrevWeek = useCallback(
-    () => setCurrentWeekStart((d) => subWeeks(d, 1)),
-    [],
+    () => onDateChange(subWeeks(date, 1)),
+    [date, onDateChange],
   );
   const handleNextWeek = useCallback(
-    () => setCurrentWeekStart((d) => addWeeks(d, 1)),
-    [],
+    () => onDateChange(addWeeks(date, 1)),
+    [date, onDateChange],
   );
   const handleToday = useCallback(
-    () => setCurrentWeekStart(getWeekStart(new Date())),
-    [],
+    () => onDateChange(new Date()),
+    [onDateChange],
   );
 
   const handleViewModeChange = useCallback(
     (mode: CalendarViewMode) => {
-      setViewMode(mode);
+      onViewModeChange(mode);
     },
-    [setViewMode],
+    [onViewModeChange],
   );
 
   const handleDayClick = useCallback((date: Date) => {
@@ -139,7 +131,7 @@ export default function WeeklyCalendar({
         viewMode={viewMode}
         onViewModeChange={handleViewModeChange}
         selectedAthleteId={selectedAthleteId}
-        onAthleteChange={setSelectedAthleteId}
+        onAthleteChange={onAthleteChange}
       />
 
       {isLoading ? (
