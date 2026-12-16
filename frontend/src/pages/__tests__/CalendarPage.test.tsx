@@ -54,16 +54,13 @@ describe("CalendarPage URL state", () => {
   });
 
   it.each([
-    ["day", "2026-12-17"],
-    ["week", "2026-12-23"],
-    ["month", "2027-01-16"],
-  ] as const)("writes %s navigation to the shared date parameter", (scale, date) => {
+    ["day", "Próximo dia", "2026-12-17"],
+    ["week", "Próxima semana", "2026-12-23"],
+    ["month", "Próximo mês", "2027-01-16"],
+  ] as const)("writes %s navigation to the shared date parameter", (scale, nextLabel, date) => {
     renderCalendar(`?date=2026-12-16&scale=${scale}&view=all`);
 
-    const arrowButtons = screen.getAllByRole("button").filter((button) => {
-      return !button.textContent?.trim();
-    });
-    fireEvent.click(arrowButtons[1]);
+    fireEvent.click(screen.getByRole("button", { name: nextLabel }));
 
     expect(currentParams().get("date")).toBe(date);
   });

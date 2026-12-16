@@ -111,10 +111,20 @@ export default function MonthlyCalendar({
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={handlePrev}>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={handlePrev}
+            aria-label="Mês anterior"
+          >
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <Button variant="outline" size="icon" onClick={handleNext}>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={handleNext}
+            aria-label="Próximo mês"
+          >
             <ChevronRight className="h-4 w-4" />
           </Button>
           <Button variant="outline" size="sm" onClick={handleToday}>

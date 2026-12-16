@@ -99,10 +99,20 @@ export default function DailyCalendar({
       <div className="flex items-center gap-3">
         <div className="flex flex-1 items-center justify-between">
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon" onClick={handlePrev}>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={handlePrev}
+              aria-label="Dia anterior"
+            >
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Button variant="outline" size="icon" onClick={handleNext}>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={handleNext}
+              aria-label="Próximo dia"
+            >
               <ChevronRight className="h-4 w-4" />
             </Button>
             <Button variant="outline" size="sm" onClick={handleToday}>

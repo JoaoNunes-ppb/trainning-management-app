@@ -27,10 +27,20 @@ export default function CalendarHeader({
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2">
-        <Button variant="outline" size="icon" onClick={onPrevWeek}>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={onPrevWeek}
+          aria-label="Semana anterior"
+        >
           <ChevronLeft className="h-4 w-4" />
         </Button>
-        <Button variant="outline" size="icon" onClick={onNextWeek}>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={onNextWeek}
+          aria-label="Próxima semana"
+        >
           <ChevronRight className="h-4 w-4" />
         </Button>
         <Button variant="outline" size="sm" onClick={onToday}>
