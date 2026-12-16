@@ -253,6 +253,150 @@ class WorkoutServiceTest {
     }
 
     @Test
+    fun `completing workout snapshots planned exercise values when no result exists`() {
+        val workout = createWorkout()
+        val exercise = Exercise(
+            id = UUID.randomUUID(),
+            name = "Treadmill",
+            hasSets = true,
+            hasReps = true,
+            hasWeight = true,
+            hasDistance = true,
+            hasTime = true,
+            modality = Modality.LIVRE,
+        )
+        val workoutExercise = WorkoutExercise(
+            id = UUID.randomUUID(),
+            orderIndex = 0,
+            workout = workout,
+            exercise = exercise,
+            setsExpected = 3,
+            repsExpected = 12,
+            weightExpected = BigDecimal("14.59"),
+            distanceExpected = BigDecimal("5.00"),
+            timeExpected = 120,
+            concentricLoad = BigDecimal("20.50"),
+            eccentricLoad = BigDecimal("25.75"),
+            isometricLoad = BigDecimal("30.25"),
+        )
+
+        every { workoutRepository.findById(workout.id!!) } returns Optional.of(workout)
+        every { workoutRepository.save(any()) } answers { firstArg() }
+        every { workoutExerciseRepository.findByWorkoutIdOrderByOrderIndex(workout.id!!) } returns listOf(workoutExercise)
+        every { exerciseResultRepository.findByWorkoutExerciseId(workoutExercise.id!!) } returns null
+        every { exerciseResultRepository.save(any()) } answers { firstArg() }
+
+        val response = service.updateStatus(
+            workout.id!!,
+            UpdateWorkoutStatusRequest(status = "COMPLETED"),
+        )
+
+        assertThat(response.status).isEqualTo("COMPLETED")
+        assertThat(response.hasResults).isTrue()
+        verify {
+            exerciseResultRepository.save(
+                match {
+                    it.workoutExercise == workoutExercise &&
+                        it.sets == 3 &&
+                        it.reps == 12 &&
+                        it.weight == BigDecimal("14.59") &&
+                        it.distance == BigDecimal("5.00") &&
+                        it.time == 120 &&
+                        it.concentricLoad == BigDecimal("20.50") &&
+                        it.eccentricLoad == BigDecimal("25.75") &&
+                        it.isometricLoad == BigDecimal("30.25")
+                },
+            )
+        }
+    }
+
+    @Test
+    fun `completing workout preserves an existing result`() {
+        val workout = createWorkout()
+        val exercise = Exercise(id = UUID.randomUUID(), name = "Squat", hasWeight = true, modality = Modality.LIVRE)
+        val workoutExercise = WorkoutExercise(
+            id = UUID.randomUUID(),
+            orderIndex = 0,
+            workout = workout,
+            exercise = exercise,
+            weightExpected = BigDecimal("80.00"),
+        )
+        val historicalResult = ExerciseResult(
+            id = UUID.randomUUID(),
+            workoutExercise = workoutExercise,
+            weight = BigDecimal("75.00"),
+        )
+
+        every { workoutRepository.findById(workout.id!!) } returns Optional.of(workout)
+        every { workoutRepository.save(any()) } answers { firstArg() }
+        every { workoutExerciseRepository.findByWorkoutIdOrderByOrderIndex(workout.id!!) } returns listOf(workoutExercise)
+        every { exerciseResultRepository.findByWorkoutExerciseId(workoutExercise.id!!) } returns historicalResult
+
+        val response = service.updateStatus(
+            workout.id!!,
+            UpdateWorkoutStatusRequest(status = "COMPLETED"),
+        )
+
+        assertThat(response.hasResults).isTrue()
+        assertThat(historicalResult.weight).isEqualByComparingTo(BigDecimal("75.00"))
+        verify(exactly = 0) { exerciseResultRepository.save(any()) }
+    }
+
+    @Test
+    fun `changing workout to missed does not create results`() {
+        val workout = createWorkout()
+        val exercise = Exercise(id = UUID.randomUUID(), name = "Squat", hasWeight = true, modality = Modality.LIVRE)
+        val workoutExercise = WorkoutExercise(
+            id = UUID.randomUUID(),
+            orderIndex = 0,
+            workout = workout,
+            exercise = exercise,
+            weightExpected = BigDecimal("80.00"),
+        )
+
+        every { workoutRepository.findById(workout.id!!) } returns Optional.of(workout)
+        every { workoutRepository.save(any()) } answers { firstArg() }
+        every { workoutExerciseRepository.findByWorkoutIdOrderByOrderIndex(workout.id!!) } returns listOf(workoutExercise)
+        every { exerciseResultRepository.findByWorkoutExerciseId(workoutExercise.id!!) } returns null
+
+        val response = service.updateStatus(
+            workout.id!!,
+            UpdateWorkoutStatusRequest(status = "MISSED"),
+        )
+
+        assertThat(response.status).isEqualTo("MISSED")
+        assertThat(response.hasResults).isFalse()
+        verify(exactly = 0) { exerciseResultRepository.save(any()) }
+    }
+
+    @Test
+    fun `changing workout to pending does not create results`() {
+        val workout = createWorkout(status = "COMPLETED")
+        val exercise = Exercise(id = UUID.randomUUID(), name = "Squat", hasWeight = true, modality = Modality.LIVRE)
+        val workoutExercise = WorkoutExercise(
+            id = UUID.randomUUID(),
+            orderIndex = 0,
+            workout = workout,
+            exercise = exercise,
+            weightExpected = BigDecimal("80.00"),
+        )
+
+        every { workoutRepository.findById(workout.id!!) } returns Optional.of(workout)
+        every { workoutRepository.save(any()) } answers { firstArg() }
+        every { workoutExerciseRepository.findByWorkoutIdOrderByOrderIndex(workout.id!!) } returns listOf(workoutExercise)
+        every { exerciseResultRepository.findByWorkoutExerciseId(workoutExercise.id!!) } returns null
+
+        val response = service.updateStatus(
+            workout.id!!,
+            UpdateWorkoutStatusRequest(status = "PENDING"),
+        )
+
+        assertThat(response.status).isEqualTo("PENDING")
+        assertThat(response.hasResults).isFalse()
+        verify(exactly = 0) { exerciseResultRepository.save(any()) }
+    }
+
+    @Test
     fun `updateStatus with invalid status throws BusinessRuleException`() {
         val workout = createWorkout()
         val request = UpdateWorkoutStatusRequest(status = "INVALID")

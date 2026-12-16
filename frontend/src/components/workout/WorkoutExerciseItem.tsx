@@ -19,7 +19,6 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Card, CardContent } from "@/components/ui/card";
-import { ResultLogger } from "@/components/result/ResultLogger";
 
 interface WorkoutExerciseItemProps {
   workoutExercise: WorkoutExerciseDetail;
@@ -55,7 +54,7 @@ function formatValues(
     if (r.isometricLoad != null) parts.push(`isom. ${r.isometricLoad} kg`);
   }
 
-  if (parts.length === 0) return mode === "expected" ? "Sem objetivos definidos" : "";
+  if (parts.length === 0) return "Sem valores definidos";
   if (parts.length <= 2) return parts.join(" \u00d7 ");
   const [first, ...rest] = parts;
   return `${first} \u00d7 ${rest.slice(0, 1).join("")}${rest.length > 1 ? " @ " + rest.slice(1).join(", ") : ""}`;
@@ -82,6 +81,10 @@ export function WorkoutExerciseItem({ workoutExercise, workoutId, readOnly = fal
   const ex = workoutExercise.exercise;
   const isKineo = ex.modality === "KINEO";
   const kineoType = ex.kineoType;
+  const actualValues = workoutExercise.result
+    ? formatValues(workoutExercise, "actual")
+    : "";
+  const displayedValues = actualValues || formatValues(workoutExercise, "expected");
 
   const openEdit = () => {
     setSets(workoutExercise.setsExpected?.toString() ?? "");
@@ -161,23 +164,11 @@ export function WorkoutExerciseItem({ workoutExercise, workoutId, readOnly = fal
               </div>
 
               <p className="text-xs text-muted-foreground">
-                <span className="font-medium">Previsto:</span>{" "}
-                {formatValues(workoutExercise, "expected")}
+                <span className="font-medium">Valores:</span> {displayedValues}
               </p>
-
-              {workoutExercise.result && formatValues(workoutExercise, "actual") && (
-                <p className="text-xs text-green-600 dark:text-green-400">
-                  <span className="font-medium">Realizado:</span>{" "}
-                  {formatValues(workoutExercise, "actual")}
-                </p>
-              )}
 
               {workoutExercise.notes && (
                 <p className="text-xs text-muted-foreground italic mt-1">{workoutExercise.notes}</p>
-              )}
-
-              {!readOnly && (
-                <ResultLogger workoutExercise={workoutExercise} workoutId={workoutId} />
               )}
             </div>
             {!readOnly && (

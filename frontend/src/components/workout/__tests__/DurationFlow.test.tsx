@@ -3,18 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 import { WorkoutExerciseItem } from "../WorkoutExerciseItem";
 import type { WorkoutExerciseDetail } from "@/types";
 
-const { update, saveResult } = vi.hoisted(() => ({ update: vi.fn(), saveResult: vi.fn() }));
+const { update } = vi.hoisted(() => ({ update: vi.fn() }));
 vi.mock("@/hooks/useWorkoutExercises", () => ({
   useUpdateExercise: () => ({ mutate: update }),
   useDeleteExercise: () => ({ mutate: vi.fn() }),
 }));
-vi.mock("@/hooks/useExerciseResults", () => ({
-  useUpsertResult: () => ({ mutate: saveResult }),
-  useDeleteResult: () => ({ mutate: vi.fn() }),
-}));
 
 describe("workout duration", () => {
-  it("displays and edits planned and recorded minutes without changing seconds", () => {
+  it("shows a historical duration once and keeps planned minute editing", () => {
     const workoutExercise: WorkoutExerciseDetail = {
       id: "we-1", exerciseId: "ex-1", exerciseName: "Bicicleta", orderIndex: 0,
       notes: null, setsExpected: null, repsExpected: null, weightExpected: null,
@@ -27,14 +23,10 @@ describe("workout duration", () => {
         time: 121, notes: null, concentricLoad: null, eccentricLoad: null, isometricLoad: null },
     };
     const { container } = render(<WorkoutExerciseItem workoutExercise={workoutExercise} workoutId="w-1" />);
-    expect(screen.getByText(/2 min/)).toBeTruthy();
-
-    fireEvent.click(screen.getByText("Editar Resultados"));
-    expect((screen.getByLabelText("Tempo Realizado (min)") as HTMLInputElement).value).toBe(String(121 / 60));
-    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
-    expect(saveResult).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ time: 121 }),
-    }), expect.anything());
+    expect(screen.getByText("2.0166666666666666 min")).toBeTruthy();
+    expect(screen.queryByText("Previsto:")).toBeNull();
+    expect(screen.queryByText("Realizado:")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Registar Resultados/ })).toBeNull();
 
     const editButton = container.querySelector("svg.lucide-pencil")?.closest("button");
     expect(editButton).not.toBeNull();
