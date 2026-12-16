@@ -114,7 +114,9 @@ describe("CalendarPage URL state", () => {
       "?date=2026-12-16&scale=week&view=byAthlete&source=dashboard",
     );
 
-    await user.click(screen.getByRole("combobox"));
+    await user.click(
+      screen.getByRole("combobox", { name: "Selecionar atleta" }),
+    );
     await user.click(
       await screen.findByRole("option", {
         name: "Alex Athlete (Coach One)",

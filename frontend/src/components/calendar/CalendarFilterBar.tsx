@@ -63,7 +63,7 @@ export default function CalendarFilterBar({
           }}
           items={athleteItems}
         >
-          <SelectTrigger className="w-56">
+          <SelectTrigger className="w-56" aria-label="Selecionar atleta">
             <SelectValue placeholder="Selecionar atleta..." />
           </SelectTrigger>
           <SelectContent>
