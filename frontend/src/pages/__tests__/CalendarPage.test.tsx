@@ -65,6 +65,27 @@ describe("CalendarPage URL state", () => {
     expect(currentParams().get("date")).toBe(date);
   });
 
+  it.each([
+    ["day", "Dia anterior", "2026-12-15"],
+    ["week", "Semana anterior", "2026-12-09"],
+    ["month", "Mês anterior", "2026-11-16"],
+  ] as const)("writes %s previous navigation to the shared date parameter", (scale, previousLabel, date) => {
+    renderCalendar(`?date=2026-12-16&scale=${scale}&view=all`);
+
+    fireEvent.click(screen.getByRole("button", { name: previousLabel }));
+
+    expect(currentParams().get("date")).toBe(date);
+  });
+
+  it("preserves unrelated search parameters when navigating dates", () => {
+    renderCalendar("?date=2026-12-16&scale=week&view=all&source=dashboard");
+
+    fireEvent.click(screen.getByRole("button", { name: "Próxima semana" }));
+
+    expect(currentParams().get("date")).toBe("2026-12-23");
+    expect(currentParams().get("source")).toBe("dashboard");
+  });
+
   it("retains the athlete parameter when changing away from byAthlete", () => {
     renderCalendar(
       "?date=2026-12-16&scale=week&view=byAthlete&athlete=athlete-42",

@@ -25,9 +25,22 @@ export default function CalendarPage() {
 
   const updateCalendarState = useCallback(
     (updates: Partial<CalendarState>) => {
-      setSearchParams(serializeCalendarState({ ...calendarState, ...updates }));
+      const nextSearchParams = new URLSearchParams(searchParams);
+      const nextCalendarParams = serializeCalendarState({
+        ...calendarState,
+        ...updates,
+      });
+
+      for (const key of ["date", "scale", "view", "athlete"]) {
+        nextSearchParams.delete(key);
+      }
+      nextCalendarParams.forEach((value, key) =>
+        nextSearchParams.set(key, value),
+      );
+
+      setSearchParams(nextSearchParams);
     },
-    [calendarState, setSearchParams],
+    [calendarState, searchParams, setSearchParams],
   );
 
   const handleMonthDayClick = useCallback(

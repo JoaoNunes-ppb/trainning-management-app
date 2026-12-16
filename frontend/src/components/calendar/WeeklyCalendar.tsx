@@ -16,31 +16,21 @@ import type { CalendarViewMode } from "@/types";
 interface WeeklyCalendarProps {
   date: Date;
   onDateChange: (date: Date) => void;
-  viewMode?: CalendarViewMode;
-  onViewModeChange?: (mode: CalendarViewMode) => void;
-  selectedAthleteId?: string | undefined;
-  onAthleteChange?: (id: string) => void;
+  viewMode: CalendarViewMode;
+  onViewModeChange: (mode: CalendarViewMode) => void;
+  selectedAthleteId: string | undefined;
+  onAthleteChange: (id: string) => void;
 }
 
 export default function WeeklyCalendar({
   date,
   onDateChange,
-  viewMode: externalViewMode,
-  onViewModeChange: externalOnViewModeChange,
-  selectedAthleteId: externalAthleteId,
-  onAthleteChange: externalOnAthleteChange,
+  viewMode,
+  onViewModeChange,
+  selectedAthleteId,
+  onAthleteChange,
 }: WeeklyCalendarProps) {
   const { activeCoach } = useCoachContext();
-
-  const [internalViewMode, setInternalViewMode] = useState<CalendarViewMode>("myAthletes");
-  const [internalAthleteId, setInternalAthleteId] = useState<
-    string | undefined
-  >();
-
-  const viewMode = externalViewMode ?? internalViewMode;
-  const setViewMode = externalOnViewModeChange ?? setInternalViewMode;
-  const selectedAthleteId = externalAthleteId ?? internalAthleteId;
-  const setSelectedAthleteId = externalOnAthleteChange ?? setInternalAthleteId;
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [createDate, setCreateDate] = useState<string | null>(null);
@@ -93,9 +83,9 @@ export default function WeeklyCalendar({
 
   const handleViewModeChange = useCallback(
     (mode: CalendarViewMode) => {
-      setViewMode(mode);
+      onViewModeChange(mode);
     },
-    [setViewMode],
+    [onViewModeChange],
   );
 
   const handleDayClick = useCallback((date: Date) => {
@@ -141,7 +131,7 @@ export default function WeeklyCalendar({
         viewMode={viewMode}
         onViewModeChange={handleViewModeChange}
         selectedAthleteId={selectedAthleteId}
-        onAthleteChange={setSelectedAthleteId}
+        onAthleteChange={onAthleteChange}
       />
 
       {isLoading ? (
