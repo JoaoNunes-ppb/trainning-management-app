@@ -4,6 +4,7 @@ import { useUpdateExercise, useDeleteExercise } from "@/hooks/useWorkoutExercise
 import type { WorkoutExerciseDetail } from "@/types";
 import { exerciseDisplayName } from "@/lib/exerciseUtils";
 import { durationFromSeconds, durationLabel, durationToSeconds } from "@/lib/duration";
+import { parseDecimalInput } from "@/lib/decimalInput";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,6 +77,7 @@ export function WorkoutExerciseItem({ workoutExercise, workoutId, readOnly = fal
   const [concentricLoad, setConcentricLoad] = useState("");
   const [eccentricLoad, setEccentricLoad] = useState("");
   const [isometricLoad, setIsometricLoad] = useState("");
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   const ex = workoutExercise.exercise;
   const isKineo = ex.modality === "KINEO";
@@ -91,6 +93,7 @@ export function WorkoutExerciseItem({ workoutExercise, workoutId, readOnly = fal
     setConcentricLoad(workoutExercise.concentricLoad?.toString() ?? "");
     setEccentricLoad(workoutExercise.eccentricLoad?.toString() ?? "");
     setIsometricLoad(workoutExercise.isometricLoad?.toString() ?? "");
+    setValidationError(null);
     setEditOpen(true);
   };
 
@@ -100,6 +103,20 @@ export function WorkoutExerciseItem({ workoutExercise, workoutId, readOnly = fal
       toast.error("O tempo deve corresponder a um número inteiro de segundos.");
       return;
     }
+    const loads = [
+      parseDecimalInput(weight),
+      parseDecimalInput(concentricLoad),
+      parseDecimalInput(eccentricLoad),
+      parseDecimalInput(isometricLoad),
+    ];
+    if (loads.some((load) => !load.valid)) {
+      setValidationError(
+        "A carga deve ser um número não negativo com, no máximo, duas casas decimais.",
+      );
+      return;
+    }
+    setValidationError(null);
+
     updateMutation.mutate(
       {
         id: workoutExercise.id,
@@ -107,12 +124,12 @@ export function WorkoutExerciseItem({ workoutExercise, workoutId, readOnly = fal
         notes: notes.trim() || null,
         setsExpected: ex.hasSets && sets ? Number(sets) : null,
         repsExpected: ex.hasReps && reps ? Number(reps) : null,
-        weightExpected: ex.hasWeight && weight ? Number(weight) : null,
+        weightExpected: ex.hasWeight ? loads[0].value : null,
         distanceExpected: ex.hasDistance && distance ? Number(distance) : null,
         timeExpected: ex.hasTime ? durationToSeconds(time, ex.durationUnit) : null,
-        concentricLoad: isKineo && kineoType !== "ISOMETRICO" && concentricLoad ? Number(concentricLoad) : null,
-        eccentricLoad: isKineo && kineoType !== "ISOMETRICO" && eccentricLoad ? Number(eccentricLoad) : null,
-        isometricLoad: isKineo && kineoType === "ISOMETRICO" && isometricLoad ? Number(isometricLoad) : null,
+        concentricLoad: isKineo && kineoType !== "ISOMETRICO" ? loads[1].value : null,
+        eccentricLoad: isKineo && kineoType !== "ISOMETRICO" ? loads[2].value : null,
+        isometricLoad: isKineo && kineoType === "ISOMETRICO" ? loads[3].value : null,
       },
       { onSuccess: () => setEditOpen(false) },
     );
@@ -165,7 +182,12 @@ export function WorkoutExerciseItem({ workoutExercise, workoutId, readOnly = fal
             </div>
             {!readOnly && (
               <div className="flex gap-1 shrink-0">
-                <Button variant="ghost" size="icon-xs" onClick={openEdit}>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={openEdit}
+                  aria-label="Editar valores previstos"
+                >
                   <Pencil className="size-3.5" />
                 </Button>
                 <Button variant="ghost" size="icon-xs" onClick={() => setDeleteOpen(true)}>
@@ -216,10 +238,9 @@ export function WorkoutExerciseItem({ workoutExercise, workoutId, readOnly = fal
               <div className="space-y-2">
                 <Label htmlFor="edit-weight">Peso (kg)</Label>
                 <Input
-                    id="edit-weight"
-                    type="number"
-                    min={0}
-                    step="1"
+                  id="edit-weight"
+                  type="text"
+                  inputMode="decimal"
                   value={weight}
                   onChange={(e) => setWeight(e.target.value)}
                 />
@@ -259,9 +280,8 @@ export function WorkoutExerciseItem({ workoutExercise, workoutId, readOnly = fal
                 <Label htmlFor="edit-isometric-load">Carga Isométrica (Kg)</Label>
                 <Input
                   id="edit-isometric-load"
-                  type="number"
-                  min={0}
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   value={isometricLoad}
                   onChange={(e) => setIsometricLoad(e.target.value)}
                   placeholder="Ex: 50"
@@ -275,9 +295,8 @@ export function WorkoutExerciseItem({ workoutExercise, workoutId, readOnly = fal
                   <Label htmlFor="edit-concentric-load">Carga Concêntrica (Kg)</Label>
                   <Input
                     id="edit-concentric-load"
-                    type="number"
-                    min={0}
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={concentricLoad}
                     onChange={(e) => setConcentricLoad(e.target.value)}
                     placeholder="Ex: 40"
@@ -287,9 +306,8 @@ export function WorkoutExerciseItem({ workoutExercise, workoutId, readOnly = fal
                   <Label htmlFor="edit-eccentric-load">Carga Excêntrica (Kg)</Label>
                   <Input
                     id="edit-eccentric-load"
-                    type="number"
-                    min={0}
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={eccentricLoad}
                     onChange={(e) => setEccentricLoad(e.target.value)}
                     placeholder="Ex: 60"
@@ -306,6 +324,10 @@ export function WorkoutExerciseItem({ workoutExercise, workoutId, readOnly = fal
                 onChange={(e) => setNotes(e.target.value)}
               />
             </div>
+
+            {validationError && (
+              <p className="text-sm text-destructive">{validationError}</p>
+            )}
 
             <DialogFooter>
               <Button type="submit" disabled={updateMutation.isPending}>

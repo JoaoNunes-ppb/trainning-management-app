@@ -518,6 +518,7 @@ Add an exercise to a workout.
 - `exerciseId`: required, must reference an existing exercise
 - `orderIndex`: required, non-negative integer, must not conflict with existing entries
 - Expected value fields: optional, should only be provided for parameters enabled on the exercise template
+- `weightExpected` and Kineo load values: non-negative decimal values with at most two fractional digits
 
 ### PUT /api/workouts/{workoutId}/exercises/{id}
 
@@ -542,6 +543,8 @@ Note: `exerciseId` cannot be changed. To swap an exercise, delete and re-create.
 **Response 200:** Returns the updated workout exercise.
 
 **Response 404:** Workout or workout exercise not found.
+
+**Validation:** `weightExpected` and Kineo load values must be non-negative decimal values with at most two fractional digits.
 
 ### DELETE /api/workouts/{workoutId}/exercises/{id}
 
@@ -616,6 +619,8 @@ Create or update the result for a workout exercise (upsert).
 ```
 
 **Response 404:** Workout exercise not found.
+
+**Validation:** `weight` and Kineo load values must be non-negative decimal values with at most two fractional digits.
 
 ### GET /api/workout-exercises/{workoutExerciseId}/result
 

@@ -5,6 +5,7 @@ import { useAddExercise } from "@/hooks/useWorkoutExercises";
 import type { Exercise } from "@/types";
 import { exerciseDisplayName } from "@/lib/exerciseUtils";
 import { durationLabel, durationToSeconds } from "@/lib/duration";
+import { parseDecimalInput } from "@/lib/decimalInput";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -104,16 +105,33 @@ export function AddExerciseDialog({
       return;
     }
 
+    const loads = [
+      parseDecimalInput(weight),
+      parseDecimalInput(concentricLoad),
+      parseDecimalInput(eccentricLoad),
+      parseDecimalInput(isometricLoad),
+    ];
+    if (loads.some((load) => !load.valid)) {
+      setValidationError(
+        "A carga deve ser um número não negativo com, no máximo, duas casas decimais.",
+      );
+      return;
+    }
+
     if (isKineo) {
-      if (kineoType === "ISOMETRICO" && !isometricLoad) {
+      if (kineoType === "ISOMETRICO" && loads[3].value === null) {
         setValidationError("Carga isométrica é obrigatória.");
         return;
       }
-      if (kineoType !== "ISOMETRICO" && (!concentricLoad || !eccentricLoad)) {
+      if (
+        kineoType !== "ISOMETRICO" &&
+        (loads[1].value === null || loads[2].value === null)
+      ) {
         setValidationError("Cargas concêntrica e excêntrica são obrigatórias.");
         return;
       }
     }
+
     setValidationError(null);
 
     addMutation.mutate(
@@ -123,12 +141,12 @@ export function AddExerciseDialog({
         notes: notes.trim() || null,
         setsExpected: selectedExercise.hasSets && sets ? Number(sets) : null,
         repsExpected: selectedExercise.hasReps && reps ? Number(reps) : null,
-        weightExpected: selectedExercise.hasWeight && weight ? Number(weight) : null,
+        weightExpected: selectedExercise.hasWeight ? loads[0].value : null,
         distanceExpected: selectedExercise.hasDistance && distance ? Number(distance) : null,
         timeExpected: selectedExercise.hasTime ? durationToSeconds(time, selectedExercise.durationUnit) : null,
-        concentricLoad: isKineo && kineoType !== "ISOMETRICO" && concentricLoad ? Number(concentricLoad) : null,
-        eccentricLoad: isKineo && kineoType !== "ISOMETRICO" && eccentricLoad ? Number(eccentricLoad) : null,
-        isometricLoad: isKineo && kineoType === "ISOMETRICO" && isometricLoad ? Number(isometricLoad) : null,
+        concentricLoad: isKineo && kineoType !== "ISOMETRICO" ? loads[1].value : null,
+        eccentricLoad: isKineo && kineoType !== "ISOMETRICO" ? loads[2].value : null,
+        isometricLoad: isKineo && kineoType === "ISOMETRICO" ? loads[3].value : null,
       },
       { onSuccess: () => onOpenChange(false) },
     );
@@ -200,9 +218,8 @@ export function AddExerciseDialog({
                   <Label htmlFor="add-weight">Peso (kg)</Label>
                   <Input
                     id="add-weight"
-                    type="number"
-                    min={0}
-                    step="1"
+                    type="text"
+                    inputMode="decimal"
                     value={weight}
                     onChange={(e) => setWeight(e.target.value)}
                     placeholder="ex. 80"
@@ -245,9 +262,8 @@ export function AddExerciseDialog({
                   <Label htmlFor="add-isometric-load">Carga Isométrica (Kg) *</Label>
                   <Input
                     id="add-isometric-load"
-                    type="number"
-                    min={0}
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={isometricLoad}
                     onChange={(e) => setIsometricLoad(e.target.value)}
                     placeholder="Ex: 50"
@@ -261,9 +277,8 @@ export function AddExerciseDialog({
                     <Label htmlFor="add-concentric-load">Carga Concêntrica (Kg) *</Label>
                     <Input
                       id="add-concentric-load"
-                      type="number"
-                      min={0}
-                      step="0.01"
+                      type="text"
+                      inputMode="decimal"
                       value={concentricLoad}
                       onChange={(e) => setConcentricLoad(e.target.value)}
                       placeholder="Ex: 40"
@@ -273,9 +288,8 @@ export function AddExerciseDialog({
                     <Label htmlFor="add-eccentric-load">Carga Excêntrica (Kg) *</Label>
                     <Input
                       id="add-eccentric-load"
-                      type="number"
-                      min={0}
-                      step="0.01"
+                      type="text"
+                      inputMode="decimal"
                       value={eccentricLoad}
                       onChange={(e) => setEccentricLoad(e.target.value)}
                       placeholder="Ex: 60"
