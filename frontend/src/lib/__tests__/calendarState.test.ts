@@ -85,4 +85,42 @@ describe("calendarState", () => {
       ),
     ).not.toHaveProperty("athlete");
   });
+
+  it("omits whitespace-only athlete IDs when parsing and serializing", () => {
+    expect(
+      parseCalendarState(
+        new URLSearchParams("date=2026-12-01&scale=week&view=all&athlete=%20%20"),
+        now,
+      ),
+    ).not.toHaveProperty("athlete");
+
+    const params = serializeCalendarState({
+      date: "2026-12-01",
+      scale: "week",
+      view: "all",
+      athlete: "  ",
+    });
+
+    expect(params.has("athlete")).toBe(false);
+  });
+
+  it("trims athlete IDs when parsing and serializing", () => {
+    expect(
+      parseCalendarState(
+        new URLSearchParams(
+          "date=2026-12-01&scale=week&view=all&athlete=%20athlete-7%20",
+        ),
+        now,
+      ).athlete,
+    ).toBe("athlete-7");
+
+    const params = serializeCalendarState({
+      date: "2026-12-01",
+      scale: "week",
+      view: "all",
+      athlete: " athlete-7 ",
+    });
+
+    expect(params.get("athlete")).toBe("athlete-7");
+  });
 });

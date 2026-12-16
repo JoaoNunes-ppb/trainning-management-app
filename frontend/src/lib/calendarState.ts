@@ -1,15 +1,14 @@
-export type CalendarScale = "day" | "week" | "month";
-export type CalendarView = "myAthletes" | "all" | "byAthlete";
+import type { CalendarTimeScale, CalendarViewMode } from "@/types";
 
 export interface CalendarState {
   date: string;
-  scale: CalendarScale;
-  view: CalendarView;
+  scale: CalendarTimeScale;
+  view: CalendarViewMode;
   athlete?: string;
 }
 
-const DEFAULT_SCALE: CalendarScale = "week";
-const DEFAULT_VIEW: CalendarView = "myAthletes";
+const DEFAULT_SCALE: CalendarTimeScale = "week";
+const DEFAULT_VIEW: CalendarViewMode = "myAthletes";
 
 function isCalendarDate(value: string | null): value is string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? "");
@@ -48,7 +47,7 @@ export function parseCalendarState(
   const date = params.get("date");
   const scale = params.get("scale");
   const view = params.get("view");
-  const athlete = params.get("athlete");
+  const athlete = params.get("athlete")?.trim();
 
   return {
     date: isCalendarDate(date) ? date : formatLocalDate(now),
@@ -73,6 +72,7 @@ export function serializeCalendarState(
     view: state.view,
   });
 
-  if (state.athlete) params.set("athlete", state.athlete);
+  const athlete = state.athlete?.trim();
+  if (athlete) params.set("athlete", athlete);
   return params;
 }
