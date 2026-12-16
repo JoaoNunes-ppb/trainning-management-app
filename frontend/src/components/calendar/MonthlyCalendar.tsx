@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useMemo, useCallback } from "react";
 import {
   addMonths,
   subMonths,
@@ -25,6 +25,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { CalendarViewMode, WorkoutSummary } from "@/types";
 
 interface MonthlyCalendarProps {
+  date: Date;
+  onDateChange: (date: Date) => void;
   onDayClick: (date: Date) => void;
   viewMode: CalendarViewMode;
   onViewModeChange: (mode: CalendarViewMode) => void;
@@ -41,6 +43,8 @@ const statusColor: Record<string, string> = {
 };
 
 export default function MonthlyCalendar({
+  date,
+  onDateChange,
   onDayClick,
   viewMode,
   onViewModeChange,
@@ -48,12 +52,14 @@ export default function MonthlyCalendar({
   onAthleteChange,
 }: MonthlyCalendarProps) {
   const { activeCoach } = useCoachContext();
-  const [currentMonth, setCurrentMonth] = useState(() => new Date());
+  const currentMonth = date;
 
   const monthStart = getMonthStart(currentMonth);
   const monthEnd = getMonthEnd(currentMonth);
   const gridStart = getWeekStart(monthStart);
   const gridEnd = getWeekEnd(monthEnd);
+  const gridStartTime = gridStart.getTime();
+  const gridEndTime = gridEnd.getTime();
 
   const filterCoachId = viewMode === "myAthletes" ? activeCoach?.id : undefined;
   const filterAthleteId =
@@ -67,8 +73,12 @@ export default function MonthlyCalendar({
   );
 
   const days = useMemo(
-    () => eachDayOfInterval({ start: gridStart, end: gridEnd }),
-    [gridStart.getTime(), gridEnd.getTime()],
+    () =>
+      eachDayOfInterval({
+        start: new Date(gridStartTime),
+        end: new Date(gridEndTime),
+      }),
+    [gridStartTime, gridEndTime],
   );
 
   const workoutsByDay = useMemo(() => {
@@ -85,14 +95,17 @@ export default function MonthlyCalendar({
   }, [workouts, days]);
 
   const handlePrev = useCallback(
-    () => setCurrentMonth((d) => subMonths(d, 1)),
-    [],
+    () => onDateChange(subMonths(date, 1)),
+    [date, onDateChange],
   );
   const handleNext = useCallback(
-    () => setCurrentMonth((d) => addMonths(d, 1)),
-    [],
+    () => onDateChange(addMonths(date, 1)),
+    [date, onDateChange],
   );
-  const handleToday = useCallback(() => setCurrentMonth(new Date()), []);
+  const handleToday = useCallback(
+    () => onDateChange(new Date()),
+    [onDateChange],
+  );
 
   return (
     <div className="flex flex-col gap-4">

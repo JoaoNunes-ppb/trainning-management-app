@@ -14,6 +14,8 @@ import { WeeklyCalendarSkeleton } from "./CalendarSkeleton";
 import type { CalendarViewMode } from "@/types";
 
 interface WeeklyCalendarProps {
+  date: Date;
+  onDateChange: (date: Date) => void;
   viewMode?: CalendarViewMode;
   onViewModeChange?: (mode: CalendarViewMode) => void;
   selectedAthleteId?: string | undefined;
@@ -21,16 +23,15 @@ interface WeeklyCalendarProps {
 }
 
 export default function WeeklyCalendar({
+  date,
+  onDateChange,
   viewMode: externalViewMode,
   onViewModeChange: externalOnViewModeChange,
   selectedAthleteId: externalAthleteId,
   onAthleteChange: externalOnAthleteChange,
-}: WeeklyCalendarProps = {}) {
+}: WeeklyCalendarProps) {
   const { activeCoach } = useCoachContext();
 
-  const [currentWeekStart, setCurrentWeekStart] = useState(() =>
-    getWeekStart(new Date()),
-  );
   const [internalViewMode, setInternalViewMode] = useState<CalendarViewMode>("myAthletes");
   const [internalAthleteId, setInternalAthleteId] = useState<
     string | undefined
@@ -44,6 +45,7 @@ export default function WeeklyCalendar({
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [createDate, setCreateDate] = useState<string | null>(null);
 
+  const currentWeekStart = getWeekStart(date);
   const weekEnd = getWeekEnd(currentWeekStart);
 
   const filterCoachId = viewMode === "myAthletes" ? activeCoach?.id : undefined;
@@ -77,16 +79,16 @@ export default function WeeklyCalendar({
   }, [workouts, days]);
 
   const handlePrevWeek = useCallback(
-    () => setCurrentWeekStart((d) => subWeeks(d, 1)),
-    [],
+    () => onDateChange(subWeeks(date, 1)),
+    [date, onDateChange],
   );
   const handleNextWeek = useCallback(
-    () => setCurrentWeekStart((d) => addWeeks(d, 1)),
-    [],
+    () => onDateChange(addWeeks(date, 1)),
+    [date, onDateChange],
   );
   const handleToday = useCallback(
-    () => setCurrentWeekStart(getWeekStart(new Date())),
-    [],
+    () => onDateChange(new Date()),
+    [onDateChange],
   );
 
   const handleViewModeChange = useCallback(
