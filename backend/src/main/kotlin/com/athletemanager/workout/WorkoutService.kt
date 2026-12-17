@@ -78,6 +78,7 @@ class WorkoutService(
                     hasWeight = exercise.hasWeight,
                     hasDistance = exercise.hasDistance,
                     hasTime = exercise.hasTime,
+                    durationUnit = exercise.durationUnit,
                     modality = exercise.modality.name,
                     kineoType = exercise.kineoType?.name
                 ),
