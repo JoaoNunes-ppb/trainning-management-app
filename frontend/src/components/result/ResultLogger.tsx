@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, CheckCircle, Loader2, Trash2 } from "lucide-rea
 import { useUpsertResult, useDeleteResult } from "@/hooks/useExerciseResults";
 import type { WorkoutExerciseDetail } from "@/types";
 import { durationFromSeconds, durationLabel, durationToSeconds } from "@/lib/duration";
+import { parseDecimalInput } from "@/lib/decimalInput";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,6 +45,7 @@ export function ResultLogger({ workoutExercise, workoutId }: ResultLoggerProps) 
   const [concentricLoad, setConcentricLoad] = useState("");
   const [eccentricLoad, setEccentricLoad] = useState("");
   const [isometricLoad, setIsometricLoad] = useState("");
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   const openForm = () => {
     setSets(result?.sets?.toString() ?? "");
@@ -55,6 +57,7 @@ export function ResultLogger({ workoutExercise, workoutId }: ResultLoggerProps) 
     setConcentricLoad(result?.concentricLoad?.toString() ?? "");
     setEccentricLoad(result?.eccentricLoad?.toString() ?? "");
     setIsometricLoad(result?.isometricLoad?.toString() ?? "");
+    setValidationError(null);
     setExpanded(true);
   };
 
@@ -72,19 +75,33 @@ export function ResultLogger({ workoutExercise, workoutId }: ResultLoggerProps) 
       toast.error("O tempo deve corresponder a um número inteiro de segundos.");
       return;
     }
+    const loads = [
+      parseDecimalInput(weight),
+      parseDecimalInput(concentricLoad),
+      parseDecimalInput(eccentricLoad),
+      parseDecimalInput(isometricLoad),
+    ];
+    if (loads.some((load) => !load.valid)) {
+      setValidationError(
+        "A carga deve ser um número não negativo com, no máximo, duas casas decimais.",
+      );
+      return;
+    }
+    setValidationError(null);
+
     upsertMutation.mutate(
       {
         workoutExerciseId: workoutExercise.id,
         data: {
           sets: ex.hasSets && sets ? Number(sets) : null,
           reps: ex.hasReps && reps ? Number(reps) : null,
-          weight: ex.hasWeight && weight ? Number(weight) : null,
+          weight: ex.hasWeight ? loads[0].value : null,
           distance: ex.hasDistance && distance ? Number(distance) : null,
           time: ex.hasTime ? durationToSeconds(time, ex.durationUnit) : null,
           notes: notes.trim() || null,
-          concentricLoad: isKineo && kineoType !== "ISOMETRICO" && concentricLoad ? Number(concentricLoad) : null,
-          eccentricLoad: isKineo && kineoType !== "ISOMETRICO" && eccentricLoad ? Number(eccentricLoad) : null,
-          isometricLoad: isKineo && kineoType === "ISOMETRICO" && isometricLoad ? Number(isometricLoad) : null,
+          concentricLoad: isKineo && kineoType !== "ISOMETRICO" ? loads[1].value : null,
+          eccentricLoad: isKineo && kineoType !== "ISOMETRICO" ? loads[2].value : null,
+          isometricLoad: isKineo && kineoType === "ISOMETRICO" ? loads[3].value : null,
         },
       },
       { onSuccess: () => setExpanded(false) },
@@ -160,9 +177,8 @@ export function ResultLogger({ workoutExercise, workoutId }: ResultLoggerProps) 
                 </Label>
                 <Input
                   id={`res-weight-${workoutExercise.id}`}
-                  type="number"
-                  min={0}
-                  step="1"
+                  type="text"
+                  inputMode="decimal"
                   value={weight}
                   onChange={(e) => setWeight(e.target.value)}
                   className="h-8 text-sm"
@@ -211,9 +227,8 @@ export function ResultLogger({ workoutExercise, workoutId }: ResultLoggerProps) 
                 </Label>
                 <Input
                   id={`res-isometric-${workoutExercise.id}`}
-                  type="number"
-                  min={0}
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   value={isometricLoad}
                   onChange={(e) => setIsometricLoad(e.target.value)}
                   className="h-8 text-sm"
@@ -230,9 +245,8 @@ export function ResultLogger({ workoutExercise, workoutId }: ResultLoggerProps) 
                   </Label>
                   <Input
                     id={`res-concentric-${workoutExercise.id}`}
-                    type="number"
-                    min={0}
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={concentricLoad}
                     onChange={(e) => setConcentricLoad(e.target.value)}
                     className="h-8 text-sm"
@@ -245,9 +259,8 @@ export function ResultLogger({ workoutExercise, workoutId }: ResultLoggerProps) 
                   </Label>
                   <Input
                     id={`res-eccentric-${workoutExercise.id}`}
-                    type="number"
-                    min={0}
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={eccentricLoad}
                     onChange={(e) => setEccentricLoad(e.target.value)}
                     className="h-8 text-sm"
@@ -269,6 +282,10 @@ export function ResultLogger({ workoutExercise, workoutId }: ResultLoggerProps) 
                 className="text-sm"
               />
             </div>
+
+            {validationError && (
+              <p className="text-sm text-destructive">{validationError}</p>
+            )}
 
             <div className="flex items-center gap-2">
               <Button type="submit" size="sm" disabled={upsertMutation.isPending}>

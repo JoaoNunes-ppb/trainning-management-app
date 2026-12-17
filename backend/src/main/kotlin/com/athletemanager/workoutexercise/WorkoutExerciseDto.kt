@@ -2,6 +2,8 @@ package com.athletemanager.workoutexercise
 
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.DecimalMin
+import jakarta.validation.constraints.Digits
 import java.math.BigDecimal
 import java.util.UUID
 
@@ -16,11 +18,19 @@ data class AddWorkoutExerciseRequest(
     val notes: String? = null,
     val setsExpected: Int? = null,
     val repsExpected: Int? = null,
+    @field:DecimalMin("0.0")
+    @field:Digits(integer = 8, fraction = 2)
     val weightExpected: BigDecimal? = null,
     val distanceExpected: BigDecimal? = null,
     val timeExpected: Int? = null,
+    @field:DecimalMin("0.0")
+    @field:Digits(integer = 8, fraction = 2)
     val concentricLoad: BigDecimal? = null,
+    @field:DecimalMin("0.0")
+    @field:Digits(integer = 8, fraction = 2)
     val eccentricLoad: BigDecimal? = null,
+    @field:DecimalMin("0.0")
+    @field:Digits(integer = 8, fraction = 2)
     val isometricLoad: BigDecimal? = null
 )
 
@@ -32,11 +42,19 @@ data class UpdateWorkoutExerciseRequest(
     val notes: String? = null,
     val setsExpected: Int? = null,
     val repsExpected: Int? = null,
+    @field:DecimalMin("0.0")
+    @field:Digits(integer = 8, fraction = 2)
     val weightExpected: BigDecimal? = null,
     val distanceExpected: BigDecimal? = null,
     val timeExpected: Int? = null,
+    @field:DecimalMin("0.0")
+    @field:Digits(integer = 8, fraction = 2)
     val concentricLoad: BigDecimal? = null,
+    @field:DecimalMin("0.0")
+    @field:Digits(integer = 8, fraction = 2)
     val eccentricLoad: BigDecimal? = null,
+    @field:DecimalMin("0.0")
+    @field:Digits(integer = 8, fraction = 2)
     val isometricLoad: BigDecimal? = null
 )
 

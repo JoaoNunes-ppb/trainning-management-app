@@ -1,5 +1,6 @@
 package com.athletemanager.exerciseresult
 
+import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import java.util.UUID
@@ -15,7 +16,7 @@ class ExerciseResultController(private val exerciseResultService: ExerciseResult
     @PutMapping
     fun upsert(
         @PathVariable workoutExerciseId: UUID,
-        @RequestBody request: UpsertExerciseResultRequest
+        @Valid @RequestBody request: UpsertExerciseResultRequest
     ): ResponseEntity<ExerciseResultResponse> =
         ResponseEntity.ok(exerciseResultService.upsert(workoutExerciseId, request))
 
