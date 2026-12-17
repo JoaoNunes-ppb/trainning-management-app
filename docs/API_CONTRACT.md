@@ -438,7 +438,8 @@ Get full workout details including exercises and their results.
         "hasReps": true,
         "hasWeight": true,
         "hasDistance": false,
-        "hasTime": false
+        "hasTime": false,
+        "durationUnit": "SECONDS"
       },
       "result": {
         "id": "uuid",
