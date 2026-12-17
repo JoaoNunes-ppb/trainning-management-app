@@ -4,6 +4,7 @@ import com.athletemanager.athlete.AthleteRepository
 import com.athletemanager.common.exception.BusinessRuleException
 import com.athletemanager.common.exception.ResourceNotFoundException
 import com.athletemanager.config.AuditEventLogger
+import com.athletemanager.exerciseresult.ExerciseResult
 import com.athletemanager.exerciseresult.ExerciseResultRepository
 import com.athletemanager.workoutexercise.WorkoutExerciseRepository
 import org.springframework.stereotype.Service
@@ -77,6 +78,7 @@ class WorkoutService(
                     hasWeight = exercise.hasWeight,
                     hasDistance = exercise.hasDistance,
                     hasTime = exercise.hasTime,
+                    durationUnit = exercise.durationUnit,
                     modality = exercise.modality.name,
                     kineoType = exercise.kineoType?.name
                 ),
@@ -162,7 +164,39 @@ class WorkoutService(
         workout.status = request.status
         val saved = workoutRepository.save(workout)
         val exercises = workoutExerciseRepository.findByWorkoutIdOrderByOrderIndex(saved.id!!)
-        val hasResults = exercises.any { exerciseResultRepository.findByWorkoutExerciseId(it.id!!) != null }
+        val hasResults = exercises.map { exercise ->
+            val result = exerciseResultRepository.findByWorkoutExerciseId(exercise.id!!)
+            if (result != null) {
+                true
+            } else if (request.status == "COMPLETED" && (
+                    exercise.setsExpected != null ||
+                        exercise.repsExpected != null ||
+                        exercise.weightExpected != null ||
+                        exercise.distanceExpected != null ||
+                        exercise.timeExpected != null ||
+                        exercise.concentricLoad != null ||
+                        exercise.eccentricLoad != null ||
+                        exercise.isometricLoad != null
+                    )
+            ) {
+                exerciseResultRepository.save(
+                    ExerciseResult(
+                        sets = exercise.setsExpected,
+                        reps = exercise.repsExpected,
+                        weight = exercise.weightExpected,
+                        distance = exercise.distanceExpected,
+                        time = exercise.timeExpected,
+                        concentricLoad = exercise.concentricLoad,
+                        eccentricLoad = exercise.eccentricLoad,
+                        isometricLoad = exercise.isometricLoad,
+                        workoutExercise = exercise,
+                    ),
+                )
+                true
+            } else {
+                false
+            }
+        }.any { it }
         return saved.toSummaryResponse(exerciseCount = exercises.size, hasResults = hasResults)
     }
 

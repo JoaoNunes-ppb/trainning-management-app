@@ -438,7 +438,8 @@ Get full workout details including exercises and their results.
         "hasReps": true,
         "hasWeight": true,
         "hasDistance": false,
-        "hasTime": false
+        "hasTime": false,
+        "durationUnit": "SECONDS"
       },
       "result": {
         "id": "uuid",
@@ -482,6 +483,24 @@ Update a workout's metadata (does not modify exercises).
 Delete a workout and cascade to its exercises and results.
 
 **Response 204:** No content.
+
+**Response 404:** Workout not found.
+
+### PATCH /api/workouts/{id}/status
+
+Update a workout's overall status.
+
+**Request:**
+
+```json
+{
+  "status": "COMPLETED"
+}
+```
+
+`status` must be `PENDING`, `COMPLETED`, or `MISSED`. When setting a workout to `COMPLETED`, planned exercise values are recorded as results only where no result exists; existing results are preserved.
+
+**Response 200:** Returns the updated workout summary.
 
 **Response 404:** Workout not found.
 
