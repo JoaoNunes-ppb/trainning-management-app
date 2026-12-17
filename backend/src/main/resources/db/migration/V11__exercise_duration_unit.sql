@@ -1,0 +1,2 @@
+ALTER TABLE exercise ADD COLUMN duration_unit VARCHAR(7) NOT NULL DEFAULT 'SECONDS'
+    CHECK (duration_unit IN ('SECONDS', 'MINUTES'));

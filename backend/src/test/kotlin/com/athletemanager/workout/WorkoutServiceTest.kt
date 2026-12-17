@@ -5,6 +5,7 @@ import com.athletemanager.athlete.AthleteRepository
 import com.athletemanager.coach.Coach
 import com.athletemanager.common.exception.BusinessRuleException
 import com.athletemanager.common.exception.ResourceNotFoundException import com.athletemanager.config.AuditEventLogger
+import com.athletemanager.exercise.DurationUnit
 import com.athletemanager.exercise.Exercise
 import com.athletemanager.exercise.Modality
 import com.athletemanager.exerciseresult.ExerciseResult
@@ -179,6 +180,28 @@ class WorkoutServiceTest {
         assertThat(exDetail.result).isNotNull
         assertThat(exDetail.result!!.sets).isEqualTo(3)
         assertThat(exDetail.result!!.concentricLoad).isEqualByComparingTo(BigDecimal("60.00"))
+    }
+
+    @Test
+    fun `findDetailById exposes exercise durationUnit`() {
+        val workout = createWorkout()
+        val exercise = Exercise(
+            id = UUID.randomUUID(), name = "Remo", hasTime = true,
+            modality = Modality.LIVRE, durationUnit = DurationUnit.MINUTES
+        )
+        val we = WorkoutExercise(
+            id = UUID.randomUUID(), orderIndex = 0, workout = workout, exercise = exercise,
+            timeExpected = 120
+        )
+
+        every { workoutRepository.findById(workout.id!!) } returns Optional.of(workout)
+        every { workoutExerciseRepository.findByWorkoutIdOrderByOrderIndex(workout.id!!) } returns listOf(we)
+        every { exerciseResultRepository.findByWorkoutExerciseId(we.id!!) } returns null
+
+        val exDetail = service.findDetailById(workout.id!!).exercises[0]
+
+        assertThat(exDetail.timeExpected).isEqualTo(120)
+        assertThat(exDetail.exercise.durationUnit).isEqualTo(DurationUnit.MINUTES)
     }
 
     @Test

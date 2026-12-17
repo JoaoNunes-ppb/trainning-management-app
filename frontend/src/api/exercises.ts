@@ -1,5 +1,5 @@
 import { client } from "./client";
-import type { Exercise, Modality } from "../types";
+import type { DurationUnit, Exercise, Modality } from "../types";
 
 export interface ExercisePayload {
   name: string;
@@ -9,6 +9,7 @@ export interface ExercisePayload {
   hasWeight: boolean;
   hasDistance: boolean;
   hasTime: boolean;
+  durationUnit?: DurationUnit;
   modality: Modality;
   kineoType?: string | null;
 }

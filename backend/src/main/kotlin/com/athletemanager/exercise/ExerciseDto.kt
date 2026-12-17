@@ -14,6 +14,7 @@ data class CreateExerciseRequest(
     val hasWeight: Boolean = false,
     val hasDistance: Boolean = false,
     val hasTime: Boolean = false,
+    val durationUnit: DurationUnit = DurationUnit.SECONDS,
     val modality: Modality = Modality.LIVRE,
     val kineoType: KineoType? = null
 )
@@ -27,6 +28,7 @@ data class ExerciseResponse(
     val hasWeight: Boolean,
     val hasDistance: Boolean,
     val hasTime: Boolean,
+    val durationUnit: DurationUnit,
     val modality: Modality,
     val kineoType: KineoType?
 )
@@ -40,6 +42,7 @@ fun Exercise.toResponse() = ExerciseResponse(
     hasWeight = this.hasWeight,
     hasDistance = this.hasDistance,
     hasTime = this.hasTime,
+    durationUnit = this.durationUnit,
     modality = this.modality,
     kineoType = this.kineoType
 )

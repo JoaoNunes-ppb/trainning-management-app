@@ -2,6 +2,7 @@ package com.athletemanager.datatransfer
 
 import com.athletemanager.config.AuditEventLogger
 import com.athletemanager.exercise.KineoType
+import com.athletemanager.exercise.DurationUnit
 import com.athletemanager.exercise.Modality
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.apache.commons.csv.CSVFormat
@@ -36,7 +37,7 @@ class DataTransferService(
 ) {
 
     companion object {
-        private const val FORMAT_VERSION = 1
+        private const val FORMAT_VERSION = 2
         private const val MAX_ARCHIVE_BYTES = 20L * 1024 * 1024
         private const val MAX_ENTRY_BYTES = 10L * 1024 * 1024
         private const val MAX_TOTAL_UNCOMPRESSED_BYTES = 50L * 1024 * 1024
@@ -49,7 +50,7 @@ class DataTransferService(
             ),
             "exercises.csv" to listOf(
                 "id", "name", "description", "has_sets", "has_reps", "has_weight", "has_distance",
-                "has_time", "modality", "kineo_type"
+                "has_time", "modality", "kineo_type", "duration_unit"
             ),
             "workouts.csv" to listOf(
                 "id", "athlete_id", "label", "date", "notes", "status", "scheduled_time"
@@ -88,7 +89,7 @@ class DataTransferService(
                 """SELECT id::text AS id, name, description, has_sets::text AS has_sets,
                    has_reps::text AS has_reps, has_weight::text AS has_weight,
                    has_distance::text AS has_distance, has_time::text AS has_time,
-                   modality, kineo_type FROM exercise ORDER BY id""",
+                   modality, kineo_type, duration_unit FROM exercise ORDER BY id""",
                 schemas.getValue("exercises.csv")
             ),
             "workouts.csv" to query(
@@ -195,8 +196,8 @@ class DataTransferService(
         } catch (ex: Exception) {
             invalid("manifest.json", "Manifest is not valid JSON")
         }
-        if (manifest.formatVersion != FORMAT_VERSION) {
-            invalid("manifest.json", "Unsupported formatVersion ${manifest.formatVersion}; expected $FORMAT_VERSION")
+        if (manifest.formatVersion !in 1..FORMAT_VERSION) {
+            invalid("manifest.json", "Unsupported formatVersion ${manifest.formatVersion}; expected 1 or $FORMAT_VERSION")
         }
         if (manifest.files.keys != schemas.keys) {
             invalid("manifest.json", "Manifest file list does not match the snapshot contract")
@@ -204,7 +205,7 @@ class DataTransferService(
         if (manifest.files.values.any { it < 0 }) invalid("manifest.json", "Record counts cannot be negative")
 
         val rows = schemas.mapValues { (name, headers) ->
-            parseCsv(name, headers, entries.getValue(name))
+            parseCsv(name, headers, entries.getValue(name), manifest.formatVersion)
         }
         rows.forEach { (name, records) ->
             if (manifest.files[name] != records.size) {
@@ -258,7 +259,7 @@ class DataTransferService(
         return output.toByteArray()
     }
 
-    private fun parseCsv(name: String, headers: List<String>, bytes: ByteArray): List<Map<String, String>> {
+    private fun parseCsv(name: String, headers: List<String>, bytes: ByteArray, version: Int): List<Map<String, String>> {
         val format = CSVFormat.DEFAULT.builder()
             .setHeader()
             .setSkipHeaderRecord(true)
@@ -272,12 +273,16 @@ class DataTransferService(
         }
         return try {
             parser.use {
-                if (it.headerNames != headers) {
-                    invalid(name, "Headers must be exactly: ${headers.joinToString()}")
+                val legacyExercise = name == "exercises.csv" && version == 1
+                val expectedHeaders = if (legacyExercise) headers.dropLast(1) else headers
+                if (it.headerNames != expectedHeaders) {
+                    invalid(name, "Headers must be exactly: ${expectedHeaders.joinToString()}")
                 }
                 it.records.mapIndexed { index, record ->
                     if (!record.isConsistent) invalid("$name:${index + 2}", "Column count does not match the header")
-                    headers.associateWith { header -> record.get(header) }
+                    headers.associateWith { header ->
+                        if (legacyExercise && header == "duration_unit") "SECONDS" else record.get(header)
+                    }
                 }
             }
         } catch (ex: SnapshotValidationException) {
@@ -320,6 +325,7 @@ class DataTransferService(
                 .forEach { parseBoolean(row[it], "$loc.$it", errors) }
             enumValue<Modality>(row["modality"], "$loc.modality", errors)
             enumValue<KineoType>(row["kineo_type"], "$loc.kineo_type", errors, nullable = true)
+            enumValue<DurationUnit>(row["duration_unit"], "$loc.duration_unit", errors)
         }
         rows.getValue("workouts.csv").forEachIndexed { i, row ->
             val loc = "workouts.csv:${i + 2}"
@@ -389,11 +395,11 @@ class DataTransferService(
         rows.getValue("exercises.csv").forEach { row ->
             jdbcTemplate.update(
                 """INSERT INTO exercise (id, name, description, has_sets, has_reps, has_weight, has_distance,
-                   has_time, modality, kineo_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   has_time, modality, kineo_type, duration_unit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 uuid(row, "id"), row["name"], text(row, "description"), row.getValue("has_sets").toBooleanStrict(),
                 row.getValue("has_reps").toBooleanStrict(), row.getValue("has_weight").toBooleanStrict(),
                 row.getValue("has_distance").toBooleanStrict(), row.getValue("has_time").toBooleanStrict(),
-                row["modality"], text(row, "kineo_type")
+                row["modality"], text(row, "kineo_type"), row["duration_unit"]
             )
         }
         rows.getValue("workouts.csv").forEach { row ->

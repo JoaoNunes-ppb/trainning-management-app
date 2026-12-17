@@ -3,6 +3,8 @@ import { Pencil, Trash2, Loader2, CheckCircle } from "lucide-react";
 import { useUpdateExercise, useDeleteExercise } from "@/hooks/useWorkoutExercises";
 import type { WorkoutExerciseDetail } from "@/types";
 import { exerciseDisplayName } from "@/lib/exerciseUtils";
+import { durationFromSeconds, durationLabel, durationToSeconds } from "@/lib/duration";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,7 +39,7 @@ function formatValues(
     if (ex.hasReps && we.repsExpected != null) parts.push(`${we.repsExpected} repetições`);
     if (ex.hasWeight && we.weightExpected != null) parts.push(`${we.weightExpected} kg`);
     if (ex.hasDistance && we.distanceExpected != null) parts.push(`${we.distanceExpected} m`);
-    if (ex.hasTime && we.timeExpected != null) parts.push(`${we.timeExpected} s`);
+    if (ex.hasTime && we.timeExpected != null) parts.push(`${durationFromSeconds(we.timeExpected, ex.durationUnit)} ${durationLabel(ex.durationUnit)}`);
     if (we.concentricLoad != null) parts.push(`conc. ${we.concentricLoad} kg`);
     if (we.eccentricLoad != null) parts.push(`exc. ${we.eccentricLoad} kg`);
     if (we.isometricLoad != null) parts.push(`isom. ${we.isometricLoad} kg`);
@@ -46,7 +48,7 @@ function formatValues(
     if (ex.hasReps && r.reps != null) parts.push(`${r.reps} repetições`);
     if (ex.hasWeight && r.weight != null) parts.push(`${r.weight} kg`);
     if (ex.hasDistance && r.distance != null) parts.push(`${r.distance} m`);
-    if (ex.hasTime && r.time != null) parts.push(`${r.time} s`);
+    if (ex.hasTime && r.time != null) parts.push(`${durationFromSeconds(r.time, ex.durationUnit)} ${durationLabel(ex.durationUnit)}`);
     if (r.concentricLoad != null) parts.push(`conc. ${r.concentricLoad} kg`);
     if (r.eccentricLoad != null) parts.push(`exc. ${r.eccentricLoad} kg`);
     if (r.isometricLoad != null) parts.push(`isom. ${r.isometricLoad} kg`);
@@ -84,7 +86,7 @@ export function WorkoutExerciseItem({ workoutExercise, workoutId, readOnly = fal
     setReps(workoutExercise.repsExpected?.toString() ?? "");
     setWeight(workoutExercise.weightExpected?.toString() ?? "");
     setDistance(workoutExercise.distanceExpected?.toString() ?? "");
-    setTime(workoutExercise.timeExpected?.toString() ?? "");
+    setTime(workoutExercise.timeExpected != null ? durationFromSeconds(workoutExercise.timeExpected, ex.durationUnit).toString() : "");
     setNotes(workoutExercise.notes ?? "");
     setConcentricLoad(workoutExercise.concentricLoad?.toString() ?? "");
     setEccentricLoad(workoutExercise.eccentricLoad?.toString() ?? "");
@@ -94,6 +96,10 @@ export function WorkoutExerciseItem({ workoutExercise, workoutId, readOnly = fal
 
   const handleUpdate = (e: React.FormEvent) => {
     e.preventDefault();
+    if (ex.hasTime && time && durationToSeconds(time, ex.durationUnit) === null) {
+      toast.error("O tempo deve corresponder a um número inteiro de segundos.");
+      return;
+    }
     updateMutation.mutate(
       {
         id: workoutExercise.id,
@@ -103,7 +109,7 @@ export function WorkoutExerciseItem({ workoutExercise, workoutId, readOnly = fal
         repsExpected: ex.hasReps && reps ? Number(reps) : null,
         weightExpected: ex.hasWeight && weight ? Number(weight) : null,
         distanceExpected: ex.hasDistance && distance ? Number(distance) : null,
-        timeExpected: ex.hasTime && time ? Number(time) : null,
+        timeExpected: ex.hasTime ? durationToSeconds(time, ex.durationUnit) : null,
         concentricLoad: isKineo && kineoType !== "ISOMETRICO" && concentricLoad ? Number(concentricLoad) : null,
         eccentricLoad: isKineo && kineoType !== "ISOMETRICO" && eccentricLoad ? Number(eccentricLoad) : null,
         isometricLoad: isKineo && kineoType === "ISOMETRICO" && isometricLoad ? Number(isometricLoad) : null,
@@ -236,12 +242,12 @@ export function WorkoutExerciseItem({ workoutExercise, workoutId, readOnly = fal
 
             {ex.hasTime && (
               <div className="space-y-2">
-                <Label htmlFor="edit-time">Tempo (s)</Label>
+                <Label htmlFor="edit-time">Tempo ({durationLabel(ex.durationUnit)})</Label>
                 <Input
                   id="edit-time"
                   type="number"
                   min={0}
-                  step="0.01"
+                  step="any"
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
                 />

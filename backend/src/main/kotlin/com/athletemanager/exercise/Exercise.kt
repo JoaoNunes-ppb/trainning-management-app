@@ -35,6 +35,10 @@ class Exercise(
     var hasTime: Boolean = false,
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "duration_unit", nullable = false)
+    var durationUnit: DurationUnit = DurationUnit.SECONDS,
+
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     var modality: Modality = Modality.LIVRE,
 
