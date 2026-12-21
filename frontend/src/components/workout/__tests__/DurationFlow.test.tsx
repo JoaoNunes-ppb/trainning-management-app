@@ -23,7 +23,7 @@ describe("workout duration", () => {
         time: 121, notes: null, concentricLoad: null, eccentricLoad: null, isometricLoad: null },
     };
     const { container } = render(<WorkoutExerciseItem workoutExercise={workoutExercise} workoutId="w-1" />);
-    expect(screen.getByText("2.0166666666666666 min")).toBeTruthy();
+    expect(screen.getByText("2.02 min")).toBeTruthy();
     expect(screen.queryByText("Previsto:")).toBeNull();
     expect(screen.queryByText("Realizado:")).toBeNull();
     expect(screen.queryByRole("button", { name: /Registar Resultados/ })).toBeNull();

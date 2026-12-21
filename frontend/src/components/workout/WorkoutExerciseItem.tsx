@@ -3,7 +3,7 @@ import { Pencil, Trash2, Loader2, CheckCircle } from "lucide-react";
 import { useUpdateExercise, useDeleteExercise } from "@/hooks/useWorkoutExercises";
 import type { WorkoutExerciseDetail } from "@/types";
 import { exerciseDisplayName } from "@/lib/exerciseUtils";
-import { durationFromSeconds, durationLabel, durationToSeconds } from "@/lib/duration";
+import { durationFromSeconds, formatDuration, durationLabel, durationToSeconds } from "@/lib/duration";
 import { parseDecimalInput } from "@/lib/decimalInput";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,7 @@ function formatValues(
     if (ex.hasReps && we.repsExpected != null) parts.push(`${we.repsExpected} repetições`);
     if (ex.hasWeight && we.weightExpected != null) parts.push(`${we.weightExpected} kg`);
     if (ex.hasDistance && we.distanceExpected != null) parts.push(`${we.distanceExpected} m`);
-    if (ex.hasTime && we.timeExpected != null) parts.push(`${durationFromSeconds(we.timeExpected, ex.durationUnit)} ${durationLabel(ex.durationUnit)}`);
+    if (ex.hasTime && we.timeExpected != null) parts.push(`${formatDuration(we.timeExpected, ex.durationUnit)} ${durationLabel(ex.durationUnit)}`);
     if (we.concentricLoad != null) parts.push(`conc. ${we.concentricLoad} kg`);
     if (we.eccentricLoad != null) parts.push(`exc. ${we.eccentricLoad} kg`);
     if (we.isometricLoad != null) parts.push(`isom. ${we.isometricLoad} kg`);
@@ -48,7 +48,7 @@ function formatValues(
     if (ex.hasReps && r.reps != null) parts.push(`${r.reps} repetições`);
     if (ex.hasWeight && r.weight != null) parts.push(`${r.weight} kg`);
     if (ex.hasDistance && r.distance != null) parts.push(`${r.distance} m`);
-    if (ex.hasTime && r.time != null) parts.push(`${durationFromSeconds(r.time, ex.durationUnit)} ${durationLabel(ex.durationUnit)}`);
+    if (ex.hasTime && r.time != null) parts.push(`${formatDuration(r.time, ex.durationUnit)} ${durationLabel(ex.durationUnit)}`);
     if (r.concentricLoad != null) parts.push(`conc. ${r.concentricLoad} kg`);
     if (r.eccentricLoad != null) parts.push(`exc. ${r.eccentricLoad} kg`);
     if (r.isometricLoad != null) parts.push(`isom. ${r.isometricLoad} kg`);
