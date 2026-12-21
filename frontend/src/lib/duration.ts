@@ -8,6 +8,11 @@ export function durationFromSeconds(seconds: number, unit: DurationUnit): number
   return unit === "MINUTES" ? seconds / 60 : seconds;
 }
 
+// Display only: edit inputs must keep full precision via durationFromSeconds.
+export function formatDuration(seconds: number, unit: DurationUnit): string {
+  return String(Number(durationFromSeconds(seconds, unit).toFixed(2)));
+}
+
 export function durationToSeconds(value: string, unit: DurationUnit): number | null {
   if (!value) return null;
   const seconds = Number(value) * (unit === "MINUTES" ? 60 : 1);
