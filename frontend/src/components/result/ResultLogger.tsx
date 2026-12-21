@@ -2,6 +2,8 @@ import { useState } from "react";
 import { ChevronDown, ChevronUp, CheckCircle, Loader2, Trash2 } from "lucide-react";
 import { useUpsertResult, useDeleteResult } from "@/hooks/useExerciseResults";
 import type { WorkoutExerciseDetail } from "@/types";
+import { durationFromSeconds, durationLabel, durationToSeconds } from "@/lib/duration";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,7 +50,7 @@ export function ResultLogger({ workoutExercise, workoutId }: ResultLoggerProps) 
     setReps(result?.reps?.toString() ?? "");
     setWeight(result?.weight?.toString() ?? "");
     setDistance(result?.distance?.toString() ?? "");
-    setTime(result?.time?.toString() ?? "");
+    setTime(result?.time != null ? durationFromSeconds(result.time, ex.durationUnit).toString() : "");
     setNotes(result?.notes ?? "");
     setConcentricLoad(result?.concentricLoad?.toString() ?? "");
     setEccentricLoad(result?.eccentricLoad?.toString() ?? "");
@@ -66,6 +68,10 @@ export function ResultLogger({ workoutExercise, workoutId }: ResultLoggerProps) 
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    if (ex.hasTime && time && durationToSeconds(time, ex.durationUnit) === null) {
+      toast.error("O tempo deve corresponder a um número inteiro de segundos.");
+      return;
+    }
     upsertMutation.mutate(
       {
         workoutExerciseId: workoutExercise.id,
@@ -74,7 +80,7 @@ export function ResultLogger({ workoutExercise, workoutId }: ResultLoggerProps) 
           reps: ex.hasReps && reps ? Number(reps) : null,
           weight: ex.hasWeight && weight ? Number(weight) : null,
           distance: ex.hasDistance && distance ? Number(distance) : null,
-          time: ex.hasTime && time ? Number(time) : null,
+          time: ex.hasTime ? durationToSeconds(time, ex.durationUnit) : null,
           notes: notes.trim() || null,
           concentricLoad: isKineo && kineoType !== "ISOMETRICO" && concentricLoad ? Number(concentricLoad) : null,
           eccentricLoad: isKineo && kineoType !== "ISOMETRICO" && eccentricLoad ? Number(eccentricLoad) : null,
@@ -184,13 +190,13 @@ export function ResultLogger({ workoutExercise, workoutId }: ResultLoggerProps) 
             {ex.hasTime && (
               <div className="space-y-1">
                 <Label htmlFor={`res-time-${workoutExercise.id}`} className="text-xs">
-                  Tempo Realizado (s)
+                  Tempo Realizado ({durationLabel(ex.durationUnit)})
                 </Label>
                 <Input
                   id={`res-time-${workoutExercise.id}`}
                   type="number"
                   min={0}
-                  step="0.01"
+                  step="any"
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
                   className="h-8 text-sm"

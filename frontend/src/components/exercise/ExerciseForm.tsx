@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import type { Exercise, Modality } from "@/types";
+import type { DurationUnit, Exercise, Modality } from "@/types";
 import { useCreateExercise, useUpdateExercise } from "@/hooks/useExercises";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,6 +52,7 @@ export function ExerciseForm({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [modality, setModality] = useState<Modality>("LIVRE");
   const [kineoType, setKineoType] = useState("");
+  const [durationUnit, setDurationUnit] = useState<DurationUnit>("SECONDS");
 
   const createMutation = useCreateExercise();
   const updateMutation = useUpdateExercise();
@@ -72,12 +73,14 @@ export function ExerciseForm({
         });
         setModality(exercise.modality);
         setKineoType(exercise.kineoType ?? "");
+        setDurationUnit(exercise.durationUnit);
       } else {
         setName("");
         setDescription("");
         setFlags(defaultFlags);
         setModality("LIVRE");
         setKineoType("");
+        setDurationUnit("SECONDS");
       }
       setValidationError(null);
     }
@@ -105,6 +108,7 @@ export function ExerciseForm({
       name: name.trim(),
       description: description.trim() || null,
       ...flags,
+      durationUnit,
       modality,
       kineoType: modality === "KINEO" ? kineoType : null,
     };
@@ -210,6 +214,17 @@ export function ExerciseForm({
               <p className="text-sm text-destructive">{validationError}</p>
             )}
           </div>
+
+          {flags.hasTime && (
+            <div className="space-y-2">
+              <Label htmlFor="duration-unit">Unidade de duração</Label>
+              <select id="duration-unit" className="w-full rounded-md border bg-background p-2"
+                value={durationUnit} onChange={(e) => setDurationUnit(e.target.value as DurationUnit)}>
+                <option value="SECONDS">Segundos</option>
+                <option value="MINUTES">Minutos</option>
+              </select>
+            </div>
+          )}
 
           <DialogFooter>
             <Button type="submit" disabled={isSaving}>

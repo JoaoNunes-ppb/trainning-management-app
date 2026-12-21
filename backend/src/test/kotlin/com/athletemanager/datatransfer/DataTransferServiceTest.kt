@@ -39,6 +39,25 @@ class DataTransferServiceTest {
     }
 
     @Test
+    fun `legacy snapshot imports exercises in seconds`() {
+        service.import(snapshot())
+        verify { jdbcTemplate.update(match<String> { it.contains("INSERT INTO exercise (") },
+            any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), "SECONDS") }
+    }
+
+    @Test
+    fun `version two snapshot accepts minutes and rejects invalid units`() {
+        assertThat(service.validate(snapshot(version = 2, durationUnit = "MINUTES")).formatVersion).isEqualTo(2)
+        service.import(snapshot(version = 2, durationUnit = "MINUTES"))
+        verify { jdbcTemplate.update(match<String> { it.contains("INSERT INTO exercise (") },
+            any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), "MINUTES") }
+        val error = assertThrows<SnapshotValidationException> {
+            service.validate(snapshot(version = 2, durationUnit = "HOURS"))
+        }
+        assertThat(error.errors).containsKey("exercises.csv:2.duration_unit")
+    }
+
+    @Test
     fun `rejects broken references before touching the database`() {
         val error = assertThrows<SnapshotValidationException> {
             service.import(snapshot(athleteCoachId = "00000000-0000-0000-0000-000000000099"))
@@ -58,7 +77,9 @@ class DataTransferServiceTest {
     }
 
     private fun snapshot(
-        athleteCoachId: String = "00000000-0000-0000-0000-000000000001"
+        athleteCoachId: String = "00000000-0000-0000-0000-000000000001",
+        version: Int = 1,
+        durationUnit: String = "SECONDS"
     ): MockMultipartFile {
         val files = linkedMapOf(
             "coaches.csv" to """
@@ -71,8 +92,8 @@ class DataTransferServiceTest {
                 line 2",ana@example.com,65.5,170,$athleteCoachId
             """.trimIndent() + "\r\n",
             "exercises.csv" to """
-                id,name,description,has_sets,has_reps,has_weight,has_distance,has_time,modality,kineo_type
-                00000000-0000-0000-0000-000000000003,Squat,,true,true,true,false,false,LIVRE,
+                id,name,description,has_sets,has_reps,has_weight,has_distance,has_time,modality,kineo_type${if (version == 2) ",duration_unit" else ""}
+                00000000-0000-0000-0000-000000000003,Squat,,true,true,true,false,false,LIVRE,${if (version == 2) ",$durationUnit" else ""}
             """.trimIndent() + "\r\n",
             "workouts.csv" to """
                 id,athlete_id,label,date,notes,status,scheduled_time
@@ -88,7 +109,7 @@ class DataTransferServiceTest {
             """.trimIndent() + "\r\n"
         )
         val manifest = SnapshotManifest(
-            1,
+            version,
             Instant.parse("2026-09-01T08:00:00Z"),
             files.mapValues { 1 }
         )

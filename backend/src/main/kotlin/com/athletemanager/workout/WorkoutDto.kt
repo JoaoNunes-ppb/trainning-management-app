@@ -7,6 +7,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
+import com.athletemanager.exercise.DurationUnit
 
 data class CreateWorkoutRequest(
     @field:NotNull
@@ -98,6 +99,7 @@ data class ExerciseInfo(
     val hasWeight: Boolean,
     val hasDistance: Boolean,
     val hasTime: Boolean,
+    val durationUnit: DurationUnit,
     val modality: String,
     val kineoType: String?
 )

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useExercises, useDeleteExercise } from "@/hooks/useExercises";
 import type { Exercise } from "@/types";
 import { kineoTypeLabels } from "@/lib/exerciseUtils";
+import { durationLabel } from "@/lib/duration";
 import { ExerciseForm } from "@/components/exercise/ExerciseForm";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -155,7 +156,7 @@ export default function ExercisesPage() {
                       .filter(({ key }) => ex[key])
                       .map(({ key, label, className }) => (
                         <Badge key={key} variant="secondary" className={className}>
-                          {label}
+                          {key === "hasTime" ? `${label} (${durationLabel(ex.durationUnit)})` : label}
                         </Badge>
                       ))}
                   </div>

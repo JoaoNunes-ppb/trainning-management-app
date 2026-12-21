@@ -4,6 +4,7 @@ import { useExercises } from "@/hooks/useExercises";
 import { useAddExercise } from "@/hooks/useWorkoutExercises";
 import type { Exercise } from "@/types";
 import { exerciseDisplayName } from "@/lib/exerciseUtils";
+import { durationLabel, durationToSeconds } from "@/lib/duration";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -98,6 +99,11 @@ export function AddExerciseDialog({
     e.preventDefault();
     if (!selectedExercise) return;
 
+    if (selectedExercise.hasTime && time && durationToSeconds(time, selectedExercise.durationUnit) === null) {
+      setValidationError("O tempo deve corresponder a um número inteiro de segundos.");
+      return;
+    }
+
     if (isKineo) {
       if (kineoType === "ISOMETRICO" && !isometricLoad) {
         setValidationError("Carga isométrica é obrigatória.");
@@ -119,7 +125,7 @@ export function AddExerciseDialog({
         repsExpected: selectedExercise.hasReps && reps ? Number(reps) : null,
         weightExpected: selectedExercise.hasWeight && weight ? Number(weight) : null,
         distanceExpected: selectedExercise.hasDistance && distance ? Number(distance) : null,
-        timeExpected: selectedExercise.hasTime && time ? Number(time) : null,
+        timeExpected: selectedExercise.hasTime ? durationToSeconds(time, selectedExercise.durationUnit) : null,
         concentricLoad: isKineo && kineoType !== "ISOMETRICO" && concentricLoad ? Number(concentricLoad) : null,
         eccentricLoad: isKineo && kineoType !== "ISOMETRICO" && eccentricLoad ? Number(eccentricLoad) : null,
         isometricLoad: isKineo && kineoType === "ISOMETRICO" && isometricLoad ? Number(isometricLoad) : null,
@@ -221,15 +227,15 @@ export function AddExerciseDialog({
 
               {selectedExercise.hasTime && (
                 <div className="space-y-2">
-                  <Label htmlFor="add-time">Tempo (s)</Label>
+                  <Label htmlFor="add-time">Tempo ({durationLabel(selectedExercise.durationUnit)})</Label>
                   <Input
                     id="add-time"
                     type="number"
                     min={0}
-                    step="0.01"
+                    step="any"
                     value={time}
                     onChange={(e) => setTime(e.target.value)}
-                    placeholder="ex. 120"
+                    placeholder={selectedExercise.durationUnit === "MINUTES" ? "ex. 2" : "ex. 120"}
                   />
                 </div>
               )}

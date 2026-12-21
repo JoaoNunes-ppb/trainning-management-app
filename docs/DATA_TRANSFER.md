@@ -6,14 +6,14 @@ and moving data between installations.
 
 ## Package format
 
-Format version 1 contains `manifest.json` plus these UTF-8, comma-delimited CSV
+Format version 2 contains `manifest.json` plus these UTF-8, comma-delimited CSV
 files:
 
 | File | Contents |
 |---|---|
 | `coaches.csv` | Coaches |
 | `athletes.csv` | Athletes and their assigned coach IDs |
-| `exercises.csv` | Shared exercise library and modality fields |
+| `exercises.csv` | Shared exercise library, modality, and duration unit |
 | `workouts.csv` | Workout schedule, athlete, status, and notes |
 | `workout_exercises.csv` | Planned exercises and expected values |
 | `exercise_results.csv` | Recorded results |
@@ -22,6 +22,10 @@ UUIDs are preserved to maintain relationships. Dates use `yyyy-MM-dd`, times
 use ISO local time, decimals use a dot, booleans use `true`/`false`, and empty
 optional fields represent `null`. Standard CSV quoting preserves commas,
 quotes, Unicode, and multiline notes.
+
+Duration values remain integer seconds. Version 1 snapshots can still be imported;
+their exercises default to seconds. Version 2 exports include the exercise's
+`duration_unit` (`SECONDS` or `MINUTES`).
 
 Authentication accounts, passwords, audit logs, Flyway history, and deployment
 configuration are never included.
