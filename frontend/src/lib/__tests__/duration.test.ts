@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { durationFromSeconds, durationToSeconds } from "../duration";
+import { durationFromSeconds, durationToSeconds, formatDuration } from "../duration";
+
+describe("duration display", () => {
+  it("formats with at most 2 decimals and no trailing zeros", () => {
+    expect(formatDuration(95, "MINUTES")).toBe("1.58");
+    expect(formatDuration(90, "MINUTES")).toBe("1.5");
+    expect(formatDuration(120, "MINUTES")).toBe("2");
+    expect(formatDuration(45, "SECONDS")).toBe("45");
+  });
+
+  it("keeps full precision for edit values so open/save does not change seconds", () => {
+    expect(durationToSeconds(durationFromSeconds(95, "MINUTES").toString(), "MINUTES")).toBe(95);
+  });
+});
 
 describe("duration conversion", () => {
   it("converts minutes to stored seconds and back", () => {

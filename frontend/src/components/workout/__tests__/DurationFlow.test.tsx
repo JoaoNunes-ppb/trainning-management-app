@@ -27,7 +27,8 @@ describe("workout duration", () => {
         time: 121, notes: null, concentricLoad: null, eccentricLoad: null, isometricLoad: null },
     };
     const { container } = render(<WorkoutExerciseItem workoutExercise={workoutExercise} workoutId="w-1" />);
-    expect(screen.getByText(/2 min/)).toBeTruthy();
+    expect(screen.getAllByText(/^2 min$/).length).toBe(1);
+    expect(screen.getAllByText(/^2\.02 min$/).length).toBe(1);
 
     fireEvent.click(screen.getByText("Editar Resultados"));
     expect((screen.getByLabelText("Tempo Realizado (min)") as HTMLInputElement).value).toBe(String(121 / 60));
